@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ながさクイズ - レベルアップ版</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#FBF6EC;
+    --wood:#F2C14E;
+    --wood-dark:#C98A2B;
+    --ink:#5C3A21;
+    --coral:#F2A0A0;
+    --coral-dark:#D97A7A;
+    --sky:#9ED8E3;
+    --sky-dark:#5FAAB8;
+    --good:#6FB07B;
+    --bad:#E07A5F;
+    --card:#FFFDF8;
+    --shadow: 0 8px 0 rgba(92,58,33,0.15);
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;min-height:100%;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(242,193,78,0.18), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(159,216,227,0.22), transparent 45%),
+      var(--cream);
+    font-family:'M PLUS Rounded 1c', sans-serif;
+    color:var(--ink);
+  }
+  .stage{max-width:640px;margin:0 auto;padding:28px 18px 60px;}
+  h1.title{
+    font-family:'Yusei Magic', sans-serif;
+    font-size:1.7rem;text-align:center;color:var(--wood-dark);
+    letter-spacing:.04em;margin:6px 0 2px;
+    text-shadow:2px 2px 0 rgba(255,255,255,0.6);
+  }
+  .subtitle{text-align:center;font-size:.95rem;color:var(--ink);opacity:.75;margin:0 0 18px;}
+  .card{
+    background:var(--card);border-radius:26px;padding:26px 22px 28px;
+    box-shadow:var(--shadow), 0 2px 18px rgba(92,58,33,0.08);
+    border:3px solid #fff;position:relative;
+  }
+  .progress-rail{display:flex;align-items:flex-end;justify-content:center;gap:6px;margin-bottom:22px;height:46px;padding:0 4px;}
+  .tick{width:9px;border-radius:4px 4px 2px 2px;background:#EADFC9;transition:background .25s, height .25s, transform .25s;height:18px;position:relative;}
+  .tick.cm{height:30px;}
+  .tick.done{background:var(--wood-dark);}
+  .tick.current{background:var(--coral-dark);transform:scaleY(1.15);height:38px;}
+  .tick-num{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:.65rem;color:var(--ink);opacity:.55;}
+  .mascot-wrap{display:flex;justify-content:center;margin-bottom:6px;}
+  .level-badge{
+    display:inline-block;font-family:'Yusei Magic', sans-serif;font-size:.78rem;
+    background:var(--wood-dark);color:#fff;padding:4px 12px;border-radius:12px;
+    position:absolute;top:18px;left:18px;
+  }
+  .qtext{font-family:'Yusei Magic', sans-serif;font-size:1.45rem;text-align:center;margin:8px 0 20px;color:var(--ink);line-height:1.8;}
+  .qtext .blank{display:inline-block;min-width:1.6em;border-bottom:3px dotted var(--wood-dark);color:var(--coral-dark);}
+  .svg-area{display:flex;justify-content:center;margin-bottom:22px;overflow-x:auto;}
+  .answer-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:20px;}
+  .answer-row input{
+    width:70px;font-size:1.45rem;font-family:'M PLUS Rounded 1c', sans-serif;text-align:center;
+    padding:10px 4px;border-radius:14px;border:3px solid var(--wood);background:#fffef9;color:var(--ink);font-weight:700;
+  }
+  .answer-row input:focus{outline:none;border-color:var(--coral-dark);box-shadow:0 0 0 3px rgba(242,160,160,0.35);}
+  .answer-row input.active-field{border-color:var(--coral-dark);box-shadow:0 0 0 3px rgba(242,160,160,0.35);background:#fffaf6;}
+  .answer-row input:disabled{opacity:.6;background:#f3efe4;}
+  .answer-row .unit{font-size:1.15rem;font-weight:700;color:var(--wood-dark);}
+  .opsym{font-size:1.3em;font-weight:800;color:var(--coral-dark);margin:0 2px;}
+  .keypad{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+    max-width:280px;
+    margin:0 auto 20px;
+  }
+  .key{
+    font-family:'Yusei Magic', sans-serif;
+    font-size:1.3rem;
+    padding:14px 0;
+    border:none;
+    border-radius:14px;
+    background:#fff;
+    color:var(--ink);
+    border:2.5px solid var(--wood);
+    box-shadow:0 4px 0 #e3d3a3;
+    cursor:pointer;
+    transition:transform .08s;
+  }
+  .key:active{transform:translateY(3px);box-shadow:0 1px 0 #e3d3a3;}
+  .key-clear{background:var(--coral);border-color:var(--coral-dark);color:#fff;box-shadow:0 4px 0 var(--coral-dark);}
+  .key-submit{
+    background:var(--wood-dark);color:#fff;font-size:1rem;
+    border-color:#a06f1f;box-shadow:0 4px 0 #a06f1f;
+  }
+  .btn-row{display:flex;justify-content:center;gap:12px;}
+  button{
+    font-family:'Yusei Magic', sans-serif;font-size:1.05rem;border:none;border-radius:18px;
+    padding:13px 30px;cursor:pointer;color:#fff;background:var(--wood-dark);box-shadow:0 5px 0 #a06f1f;transition:transform .08s;
+  }
+  button:active{transform:translateY(3px);box-shadow:0 2px 0 #a06f1f;}
+  button.secondary{background:var(--sky-dark);box-shadow:0 5px 0 #3f8492;}
+  button.ghost{background:#EADFC9;color:var(--ink);box-shadow:0 5px 0 #cfc2a4;}
+  button:disabled{opacity:.4;cursor:default;box-shadow:none;transform:none;}
+  .feedback{text-align:center;min-height:64px;margin-bottom:8px;font-family:'Yusei Magic', sans-serif;font-size:1.15rem;}
+  .feedback.correct{color:var(--good);}
+  .feedback.wrong{color:var(--bad);}
+  .feedback small{display:block;font-family:'M PLUS Rounded 1c', sans-serif;font-size:.85rem;color:var(--ink);opacity:.75;margin-top:4px;}
+  .screen{display:none;}
+  .screen.active{display:block;}
+  .start-illust, .end-illust{display:flex;justify-content:center;margin:10px 0 18px;}
+  .start-text{text-align:center;font-size:1rem;line-height:1.9;margin-bottom:24px;}
+  .center-btn{display:flex;justify-content:center;}
+  .score-big{text-align:center;font-family:'Yusei Magic', sans-serif;font-size:2.6rem;color:var(--wood-dark);margin:6px 0 4px;}
+  .score-sub{text-align:center;margin-bottom:20px;opacity:.8;}
+  .stamp{
+    display:inline-block;font-family:'Yusei Magic', sans-serif;color:var(--coral-dark);
+    border:4px solid var(--coral-dark);border-radius:50%;padding:14px 18px;transform:rotate(-8deg);font-size:1rem;margin:0 auto 16px;
+  }
+  .stamp-wrap{display:flex;justify-content:center;}
+  .end-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;}
+  .level-grid{display:flex;flex-direction:column;gap:14px;margin:6px 0 6px;}
+  .level-card{
+    display:flex;align-items:center;gap:14px;border:none;border-radius:20px;padding:16px 18px;
+    cursor:pointer;text-align:left;color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,0.12);transition:transform .08s;
+  }
+  .level-card:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,0.12);}
+  .level-chip{
+    font-family:'Yusei Magic', sans-serif;font-size:1.1rem;background:rgba(255,255,255,0.65);
+    border-radius:50%;width:52px;height:52px;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .level-text .lt-title{font-family:'Yusei Magic', sans-serif;font-size:1.02rem;margin-bottom:2px;}
+  .level-text .lt-desc{font-size:.82rem;opacity:.8;}
+  footer.note{text-align:center;font-size:.75rem;color:var(--ink);opacity:.5;margin-top:18px;}
+</style>
+</head>
+<body>
+<div class="stage">
+  <h1 class="title">ながさクイズ</h1>
+  <p class="subtitle">レベルを えらんで ちょうせんしよう</p>
+
+  <div class="card">
+
+    <!-- START -->
+    <div class="screen active" id="screen-start">
+      <div class="start-illust"><svg id="mascot-start" width="120" height="120" viewBox="0 0 120 120"></svg></div>
+      <p class="start-text">
+        cm と mm の もんだいだよ。<br>
+        レベルが あがると むずかしく なるよ。<br>
+        じゅんばんに チャレンジしてみよう！
+      </p>
+      <div class="center-btn"><button id="btn-to-levels">レベルを えらぶ</button></div>
+    </div>
+
+    <!-- LEVEL SELECT -->
+    <div class="screen" id="screen-levels">
+      <div class="level-grid" id="level-grid"></div>
+    </div>
+
+    <!-- QUIZ -->
+    <div class="screen" id="screen-quiz">
+      <span class="level-badge" id="level-badge"></span>
+      <div class="progress-rail" id="progress-rail"></div>
+      <div class="mascot-wrap"><svg id="mascot-quiz" width="70" height="70" viewBox="0 0 120 120"></svg></div>
+      <div class="qtext" id="qtext"></div>
+      <div class="svg-area" id="svg-area"></div>
+      <div class="answer-row" id="answer-row"></div>
+      <div class="keypad" id="keypad">
+        <button type="button" class="key" data-key="7">7</button>
+        <button type="button" class="key" data-key="8">8</button>
+        <button type="button" class="key" data-key="9">9</button>
+        <button type="button" class="key" data-key="4">4</button>
+        <button type="button" class="key" data-key="5">5</button>
+        <button type="button" class="key" data-key="6">6</button>
+        <button type="button" class="key" data-key="1">1</button>
+        <button type="button" class="key" data-key="2">2</button>
+        <button type="button" class="key" data-key="3">3</button>
+        <button type="button" class="key key-clear" data-key="clear">C</button>
+        <button type="button" class="key" data-key="0">0</button>
+        <button id="btn-check" class="key key-submit">こたえる</button>
+      </div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+
+    <!-- END -->
+    <div class="screen" id="screen-end">
+      <div class="end-illust"><svg id="mascot-end" width="120" height="120" viewBox="0 0 120 120"></svg></div>
+      <div class="score-big" id="score-big"></div>
+      <div class="score-sub" id="score-sub"></div>
+      <div class="stamp-wrap"><div class="stamp" id="stamp-text">よくできました</div></div>
+      <div class="end-btns">
+        <button class="ghost" id="btn-to-levels-2">レベルせんたくへ</button>
+      </div>
+    </div>
+
+  </div>
+  <footer class="note">cm・mm の たんいかんけい / めもりよみ / たし算ひき算 の れんしゅう</footer>
+</div>
+
+<script>
+/* ---------------- Audio ---------------- */
+let actx;
+function tone(freqs, dur=0.12, type='sine'){
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    let t = actx.currentTime;
+    freqs.forEach((f,i)=>{
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type=type; o.frequency.value=f; g.gain.value=0.06;
+      o.connect(g); g.connect(actx.destination);
+      const start=t+i*dur;
+      o.start(start);
+      g.gain.setValueAtTime(0.07,start);
+      g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+      o.stop(start+dur);
+    });
+  }catch(e){}
+}
+function playCorrect(){ tone([523.25,659.25,783.99],0.11); }
+function playWrong(){ tone([220,174.6],0.16,'triangle'); }
+function playLevelClear(){ tone([523.25,659.25,783.99,1046.5],0.13); }
+function playEnding(){
+  // a short cheerful melody for the full game-clear ending
+  const melody = [523.25,523.25,523.25,659.25,783.99,1046.5,783.99,659.25,1046.5,1318.5];
+  tone(melody, 0.22, 'triangle');
+}
+
+/* ---------------- Mascot ---------------- */
+function mascotSVG(face){
+  const eyes = {
+    idle:  `<circle cx="46" cy="58" r="4.2" fill="#5C3A21"/><circle cx="74" cy="58" r="4.2" fill="#5C3A21"/>`,
+    happy: `<path d="M40 56 Q46 50 52 56" stroke="#5C3A21" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M68 56 Q74 50 80 56" stroke="#5C3A21" stroke-width="3.4" fill="none" stroke-linecap="round"/>`,
+    oops:  `<path d="M40 60 Q46 66 52 60" stroke="#5C3A21" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M68 60 Q74 66 80 60" stroke="#5C3A21" stroke-width="3.4" fill="none" stroke-linecap="round"/>`,
+    cheer: `<circle cx="46" cy="58" r="4.2" fill="#5C3A21"/><circle cx="74" cy="58" r="4.2" fill="#5C3A21"/>`
+  };
+  const mouth = {
+    idle:  `<path d="M50 72 Q60 78 70 72" stroke="#5C3A21" stroke-width="3.4" fill="none" stroke-linecap="round"/>`,
+    happy: `<path d="M46 70 Q60 86 74 70" stroke="#5C3A21" stroke-width="3.6" fill="none" stroke-linecap="round"/>`,
+    oops:  `<ellipse cx="60" cy="74" rx="6" ry="8" fill="#5C3A21"/>`,
+    cheer: `<path d="M44 68 Q60 90 76 68" stroke="#5C3A21" stroke-width="3.6" fill="none" stroke-linecap="round"/>`
+  };
+  const blush = `<ellipse cx="36" cy="68" rx="5" ry="3" fill="#F2A0A0" opacity="0.7"/><ellipse cx="84" cy="68" rx="5" ry="3" fill="#F2A0A0" opacity="0.7"/>`;
+  return `<g>
+    <rect x="14" y="32" width="92" height="56" rx="14" fill="#F2C14E" stroke="#C98A2B" stroke-width="3"/>
+    ${[1,2,3,4,5,6,7].map(i=>`<rect x="${14+i*11.5}" y="32" width="2.4" height="${i%2===0?16:10}" fill="#C98A2B"/>`).join('')}
+    <rect x="14" y="80" width="92" height="8" rx="4" fill="#D9A62E"/>
+    ${blush}${eyes[face]}${mouth[face]}
+  </g>`;
+}
+function setMascot(id, face){ document.getElementById(id).innerHTML = mascotSVG(face); }
+
+/* ---------------- Ruler builder ---------------- */
+function buildRulerSVG(rulerMaxMM, startMM, endMM, tapeColor, tapeColorDark){
+  const scale=4.2, padX=24;
+  const width = padX*2 + rulerMaxMM*scale;
+  const rulerTop=58, rulerBottom=118, tapeTop=14, tapeBottom=46;
+  let ticks='', numbers='';
+  for(let mm=0; mm<=rulerMaxMM; mm++){
+    const x = padX+mm*scale;
+    let h = (mm%10===0)?26:(mm%5===0?17:9);
+    ticks += `<line x1="${x}" y1="${rulerTop}" x2="${x}" y2="${rulerTop-h}" stroke="#7A4E22" stroke-width="${mm%10===0?1.6:1}"/>`;
+    if(mm%10===0) numbers += `<text x="${x}" y="${rulerTop-30}" font-size="11" text-anchor="middle" fill="#5C3A21" font-family="M PLUS Rounded 1c" font-weight="700">${mm/10}</text>`;
+  }
+  const xStart=padX+startMM*scale, xEnd=padX+endMM*scale;
+  const guide = `<line x1="${xStart}" y1="${tapeTop}" x2="${xStart}" y2="${rulerBottom}" stroke="#B0A28C" stroke-width="1.4" stroke-dasharray="3,3"/>
+    <line x1="${xEnd}" y1="${tapeTop}" x2="${xEnd}" y2="${rulerBottom}" stroke="#B0A28C" stroke-width="1.4" stroke-dasharray="3,3"/>`;
+  const tape = `<rect x="${xStart}" y="${tapeTop}" width="${xEnd-xStart}" height="${tapeBottom-tapeTop}" rx="7" fill="${tapeColor}" stroke="${tapeColorDark}" stroke-width="2.4"/>`;
+  const rulerBody = `<rect x="${padX-10}" y="${rulerTop}" width="${rulerMaxMM*scale+20}" height="${rulerBottom-rulerTop}" rx="8" fill="#F2C14E" stroke="#C98A2B" stroke-width="2.4"/>`;
+  return `<svg viewBox="0 0 ${width} ${rulerBottom+14}" width="${Math.min(width,560)}" height="${(rulerBottom+14)*Math.min(width,560)/width}" xmlns="http://www.w3.org/2000/svg">
+    ${rulerBody}${guide}${tape}${ticks}${numbers}
+  </svg>`;
+}
+const TAPE_COLORS = [['#F2A0A0','#D97A7A'],['#9ED8E3','#5FAAB8']];
+function randTapeColor(){ return TAPE_COLORS[rnd(0,1)]; }
+
+/* ---------------- Helpers ---------------- */
+function rnd(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function shuffle(arr){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+
+/* ---------------- LV1: unit conversion (easy -> hard) ---------------- */
+function p_cm2mm(cm){
+  return { type:'cm2mm', qtext:`${cm}cm = <span class="blank">?</span>mm`,
+    fields:[{key:'mm',max:99}], answer:{mm:cm*10}, svg:null };
+}
+function p_mm2cm(cm){
+  const mm=cm*10;
+  return { type:'mm2cm', qtext:`${mm}mm = <span class="blank">?</span>cm`,
+    fields:[{key:'cm',max:19}], answer:{cm}, svg:null };
+}
+function p_cmmm2mm(cm,mmPart){
+  return { type:'cmmm2mm', qtext:`${cm}cm${mmPart}mm = <span class="blank">?</span>mm`,
+    fields:[{key:'mm',max:199}], answer:{mm:cm*10+mmPart}, svg:null };
+}
+function p_mm2cmmm(cm,mmPart){
+  const total=cm*10+mmPart;
+  return { type:'mm2cmmm', qtext:`${total}mm = <span class="blank">?</span>cm <span class="blank">?</span>mm`,
+    fields:[{key:'cm',max:19},{key:'mm',max:9}], answer:{cm,mm:mmPart}, svg:null };
+}
+function genLV1(){
+  const arr=[];
+  arr.push(p_cm2mm(rnd(2,4)));
+  arr.push(p_mm2cm(rnd(2,4)));
+  arr.push(p_cm2mm(rnd(5,9)));
+  arr.push(p_mm2cm(rnd(5,9)));
+  arr.push(p_cmmm2mm(rnd(1,4), rnd(1,4)));
+  arr.push(p_cmmm2mm(rnd(4,9), rnd(4,9)));
+  arr.push(p_mm2cmmm(rnd(1,4), rnd(1,4)));
+  arr.push(p_mm2cmmm(rnd(4,9), rnd(4,9)));
+  arr.push(p_cmmm2mm(rnd(1,9), rnd(1,9)));
+  arr.push(p_mm2cmmm(rnd(1,9), rnd(1,9)));
+  return arr;
+}
+
+/* ---------------- LV2: tape length, whole cm only ---------------- */
+function genLV2(){
+  const arr=[];
+  for(let i=0;i<5;i++){
+    const lengthMM = rnd(2,12)*10;
+    const [c,cd] = randTapeColor();
+    arr.push({
+      type:'ruler_whole', qtext:'テープの ながさは どれだけですか。',
+      fields:[{key:'cm',max:19}], answer:{cm:lengthMM/10},
+      svg: buildRulerSVG(160,0,lengthMM,c,cd)
+    });
+  }
+  return arr;
+}
+
+/* ---------------- LV3: tape length, with mm remainder ---------------- */
+function genLV3(){
+  const arr=[];
+  for(let i=0;i<5;i++){
+    const lengthMM = rnd(2,9)*10 + rnd(1,9);
+    const start = Math.random()<0.5 ? 0 : rnd(1,4)*10 + rnd(0,9);
+    let end = start + lengthMM;
+    if(end > 155){ end = 155; }
+    const len = end - start;
+    const [c,cd] = randTapeColor();
+    arr.push({
+      type:'ruler_part', qtext:'テープの ながさは どれだけですか。',
+      fields:[{key:'cm',max:19},{key:'mm',max:9}],
+      answer:{cm:Math.floor(len/10), mm:len%10},
+      svg: buildRulerSVG(160,start,end,c,cd)
+    });
+  }
+  return arr;
+}
+
+/* ---------------- LV4 / LV5: addition & subtraction ---------------- */
+function buildArith(cm1,mm1,cm2,mm2,op){
+  const t1=cm1*10+mm1, t2=cm2*10+mm2;
+  const result = op==='+' ? t1+t2 : t1-t2;
+  const resCm = Math.floor(result/10), resMm = result%10;
+  const opSym = op==='+' ? '+' : '−';
+  return {
+    type:'arith',
+    qtext:`${cm1}cm${mm1}mm <span class="opsym">${opSym}</span> ${cm2}cm${mm2}mm = <span class="blank">?</span>cm <span class="blank">?</span>mm`,
+    fields:[{key:'cm',max:19},{key:'mm',max:9}],
+    answer:{cm:resCm, mm:resMm}, svg:null
+  };
+}
+function makeArith(op, carry){
+  let cm1,cm2,mm1,mm2;
+  if(op==='+'){
+    if(carry){ do{ mm1=rnd(1,9); mm2=rnd(1,9); }while(mm1+mm2<10); }
+    else { mm1=rnd(1,8); mm2=rnd(1,9-mm1); }
+    cm1=rnd(1,8); cm2=rnd(1,8);
+  } else {
+    if(carry){ mm2=rnd(2,9); mm1=rnd(1,mm2-1); cm2=rnd(1,7); cm1=rnd(cm2+1,9); }
+    else { mm2=rnd(1,8); mm1=rnd(mm2,9); cm2=rnd(1,8); cm1=rnd(cm2,9); }
+  }
+  return buildArith(cm1,mm1,cm2,mm2,op);
+}
+function genArith(n, carry){
+  const half = n/2;
+  const arr = [];
+  for(let i=0;i<half;i++) arr.push(makeArith('+', carry));
+  for(let i=0;i<half;i++) arr.push(makeArith('-', carry));
+  return shuffle(arr);
+}
+
+/* ---------------- Level definitions ---------------- */
+const LEVELS = [
+  { id:1, label:'LV1', title:'たんいの かんけい', desc:'cm と mm のけいさん・10もん', color:'#9ED8E3', count:10, gen:genLV1 },
+  { id:2, label:'LV2', title:'テープの ながさ ①', desc:'ぴったりの ながさ・5もん', color:'#F2A0A0', count:5, gen:genLV2 },
+  { id:3, label:'LV3', title:'テープの ながさ ②', desc:'はんぱの ある ながさ・5もん', color:'#F2C14E', count:5, gen:genLV3 },
+  { id:4, label:'LV4', title:'たし算・ひき算 ①', desc:'くり上がり/くり下がり なし・10もん', color:'#B7D89A', count:10, gen:()=>genArith(10,false) },
+  { id:5, label:'LV5', title:'たし算・ひき算 ②', desc:'くり上がり/くり下がり あり・10もん', color:'#E0A6D8', count:10, gen:()=>genArith(10,true) }
+];
+
+/* ---------------- App state ---------------- */
+let questions=[], qIndex=0, score=0, currentLevelIdx=0, autoLevelTimer=null;
+
+function buildLevelGrid(){
+  const grid = document.getElementById('level-grid');
+  grid.innerHTML='';
+  LEVELS.forEach((lv, idx)=>{
+    const card = document.createElement('button');
+    card.className='level-card';
+    card.style.background = lv.color + '55';
+    card.style.borderLeft = `8px solid ${lv.color}`;
+    card.innerHTML = `
+      <span class="level-chip">${lv.label}</span>
+      <span class="level-text">
+        <span class="lt-title">${lv.title}</span>
+        <span class="lt-desc">${lv.desc}</span>
+      </span>`;
+    card.addEventListener('click', ()=> startLevel(idx));
+    grid.appendChild(card);
+  });
+}
+
+function startLevel(idx){
+  if(autoLevelTimer){ clearTimeout(autoLevelTimer); autoLevelTimer=null; }
+  currentLevelIdx = idx;
+  const lv = LEVELS[idx];
+  questions = lv.gen();
+  qIndex=0; score=0;
+  document.getElementById('level-badge').textContent = lv.label;
+  showScreen('screen-quiz');
+  buildProgressRail();
+  renderQuestion();
+}
+
+function buildProgressRail(){
+  const rail=document.getElementById('progress-rail');
+  rail.innerHTML='';
+  questions.forEach((q,i)=>{
+    const t=document.createElement('div');
+    t.className='tick cm'; t.id='tick-'+i;
+    if((i+1)%2===0 || questions.length<=6){
+      const num=document.createElement('span');
+      num.className='tick-num'; num.textContent=i+1;
+      t.appendChild(num);
+    }
+    rail.appendChild(t);
+  });
+}
+function updateProgressRail(){
+  questions.forEach((q,i)=>{
+    const t=document.getElementById('tick-'+i);
+    t.classList.remove('current','done');
+    if(i<qIndex) t.classList.add('done');
+    if(i===qIndex) t.classList.add('current');
+  });
+}
+
+function renderQuestion(){
+  updateProgressRail();
+  const q = questions[qIndex];
+  document.getElementById('qtext').innerHTML = q.qtext;
+  document.getElementById('svg-area').innerHTML = q.svg || '';
+  setMascot('mascot-quiz','idle');
+
+  const row = document.getElementById('answer-row');
+  row.innerHTML='';
+  q.fields.forEach((f, idx)=>{
+    const inp = document.createElement('input');
+    inp.type='tel'; inp.inputMode='numeric'; inp.maxLength=3;
+    inp.readOnly = true;
+    inp.id='field-'+f.key;
+    inp.addEventListener('click', ()=> setActiveField(inp.id));
+    inp.addEventListener('touchstart', ()=> setActiveField(inp.id));
+    row.appendChild(inp);
+    const unit = document.createElement('span');
+    unit.className='unit'; unit.textContent=f.key;
+    row.appendChild(unit);
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.className='feedback'; fb.innerHTML='';
+  document.getElementById('btn-check').disabled=false;
+
+  const firstInput = row.querySelector('input');
+  if(firstInput) setActiveField(firstInput.id);
+}
+
+let activeFieldId = null;
+function setActiveField(id){
+  activeFieldId = id;
+  document.querySelectorAll('#answer-row input').forEach(i=>{
+    i.classList.toggle('active-field', i.id === id);
+  });
+  const el = document.getElementById(id);
+  if(el) el.focus();
+}
+
+function setInputsDisabled(disabled){
+  document.querySelectorAll('#answer-row input').forEach(i=> i.disabled = disabled);
+}
+
+function getActiveAnswerInput(){
+  let inp = activeFieldId ? document.getElementById(activeFieldId) : null;
+  if(!inp || inp.disabled){
+    inp = document.querySelector('#answer-row input:not(:disabled)');
+  }
+  return inp;
+}
+
+function pressKey(key){
+  const inp = getActiveAnswerInput();
+  if(!inp || inp.disabled) return;
+  if(key === 'clear'){
+    inp.value = '';
+  } else if(key === 'back'){
+    inp.value = inp.value.slice(0, -1);
+  } else {
+    if(inp.value.length < 2) inp.value += key;
+  }
+  inp.focus();
+}
+
+document.getElementById('keypad').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.key');
+  if(!btn) return;
+  pressKey(btn.dataset.key);
+});
+
+function checkAnswer(){
+  const q = questions[qIndex];
+  let allCorrect = true;
+  q.fields.forEach(f=>{
+    const v = parseInt(document.getElementById('field-'+f.key).value, 10);
+    if(isNaN(v) || v !== q.answer[f.key]) allCorrect=false;
+  });
+
+  const fb = document.getElementById('feedback');
+  document.getElementById('btn-check').disabled=true;
+  setInputsDisabled(true);
+
+  if(allCorrect){
+    score++;
+    fb.className='feedback correct';
+    fb.innerHTML='◯ せいかい！';
+    setMascot('mascot-quiz','happy');
+    playCorrect();
+    setTimeout(()=>{ nextQuestion(); }, 1000);
+  } else {
+    fb.className='feedback wrong';
+    const ansText = q.fields.map(f=>`${q.answer[f.key]}${f.key}`).join(' ');
+    fb.innerHTML = `✕ ざんねん<small>こたえ：${ansText}</small>`;
+    setMascot('mascot-quiz','oops');
+    playWrong();
+    setTimeout(()=>{ nextQuestion(); }, 2200);
+  }
+}
+
+function nextQuestion(){
+  qIndex++;
+  if(qIndex >= questions.length){
+    finishLevel();
+  } else {
+    renderQuestion();
+  }
+}
+
+function finishLevel(){
+  updateProgressRail();
+  showScreen('screen-end');
+  const total = questions.length;
+  const lv = LEVELS[currentLevelIdx];
+  const isLastLevel = currentLevelIdx === LEVELS.length-1;
+  const passed = score >= total*0.7;
+  document.getElementById('score-big').textContent = `${score} / ${total}`;
+  let msg, face, stamp;
+  if(score===total){ msg=`${lv.label} ぜんもん せいかい！すごい！`; face='cheer'; stamp='かんぺき！'; }
+  else if(passed){ msg=`${lv.label} よく がんばったね！`; face='happy'; stamp='よくできました'; }
+  else { msg=`${lv.label} もう いちど ちょうせんしよう！`; face='idle'; stamp='がんばろう'; }
+  setMascot('mascot-end', face);
+  document.getElementById('stamp-text').textContent = stamp;
+
+  if(autoLevelTimer){ clearTimeout(autoLevelTimer); autoLevelTimer=null; }
+
+  if(!isLastLevel){
+    playLevelClear();
+    document.getElementById('score-sub').textContent = `${msg}　つぎの ${LEVELS[currentLevelIdx+1].label} へ すすみます…`;
+    autoLevelTimer = setTimeout(()=>{ startLevel(currentLevelIdx+1); }, 1800);
+  } else {
+    document.getElementById('stamp-text').textContent = 'ゲームクリア！';
+    document.getElementById('score-sub').textContent = `${msg}　ぜんぶの レベルを クリアしたよ！`;
+    setMascot('mascot-end', 'cheer');
+    playEnding();
+    autoLevelTimer = setTimeout(()=>{ showScreen('screen-start'); }, 3600);
+  }
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ---------------- Wire up ---------------- */
+document.getElementById('btn-to-levels').addEventListener('click', ()=>{ buildLevelGrid(); showScreen('screen-levels'); });
+document.getElementById('btn-to-levels-2').addEventListener('click', ()=>{
+  if(autoLevelTimer){ clearTimeout(autoLevelTimer); autoLevelTimer=null; }
+  buildLevelGrid(); showScreen('screen-levels');
+});
+document.getElementById('btn-check').addEventListener('click', checkAnswer);
+
+setMascot('mascot-start','idle');
+
+document.addEventListener('keydown', (e)=>{
+  if(e.key==='Enter'){
+    if(!document.getElementById('btn-check').disabled) checkAnswer();
+  }
+});
+</script>
+</body>
+</html>
